@@ -1,5 +1,7 @@
 # Sauvegarde nocturne de barathon vers Cloudflare R2 (installé par la CI).
 # 02:30, décalé du backup credit-ado de 02:00.
+# hub-run (installé par le déploiement du hub) signale chaque run à la tâche
+# barathon-backup de hub.jimmydore.fr, qui alerte sur Slack en cas d'échec.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-30 2 * * * root /root/barathon/deploy/backup.sh >> /var/log/barathon-backup.log 2>&1
+30 2 * * * root /usr/local/bin/hub-run barathon-backup -- /root/barathon/deploy/backup.sh >> /var/log/barathon-backup.log 2>&1
