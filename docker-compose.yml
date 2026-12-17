@@ -1,7 +1,7 @@
 # Stack barathon.jimmydore.fr — un seul service Node (SvelteKit adapter-node).
-# Pas de ports publiés : le trafic arrive via le Caddy partagé (stack
-# ravetycoon) qui fait le TLS et reverse-proxy vers barathon-web:3000 sur le
-# réseau Docker `ravetycoon_default`.
+# Pas de ports publiés : le trafic arrive via le Caddy partagé (réseau
+# externe `edge`) qui fait le TLS et reverse-proxy vers barathon-web:3000 sur le
+# réseau Docker `edge`.
 #
 # ATTENTION : le service est préfixé `barathon-` à dessein. Le réseau est
 # partagé avec la stack ravetycoon, qui expose déjà les alias DNS `web` et
@@ -34,8 +34,8 @@ services:
     volumes:
       - /root/barathon-data:/data
     networks:
-      - ravetycoon_default
+      - edge
 
 networks:
-  ravetycoon_default:
+  edge:
     external: true
