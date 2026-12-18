@@ -1,0 +1,9 @@
+# Route publique de barathon. Installée par le déploiement (vps-infra
+# edge/deploy-project → edge-route) dans le Caddy public (stack edge), sous le
+# nom barathon.caddy, après `caddy validate`, puis Caddy est rechargé à chaud.
+# Domaines autorisés : DOMAINS de /etc/deploy-projects/barathon.conf.
+# Barathon — noter les bars entre potes (repo barathon), app SvelteKit
+# (adapter-node) sur le port interne 3000.
+barathon.jimmydore.fr {
+	reverse_proxy barathon-web:3000
+}
