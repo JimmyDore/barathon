@@ -11,11 +11,13 @@ Chaque push sur `main` lance `.github/workflows/deploy.yml` :
 2. **deploy** (si les tests passent) :
    - vérifie que `ADMIN_PASSWORD` est présent et ne contient ni antislash ni
      retour à la ligne ;
-   - se connecte en SSH à `root@77.42.23.215` avec la clé `DEPLOY_SSH_KEY` ;
-   - clone le dépôt public en HTTPS dans `/root/barathon` (ou `git fetch` +
-     `git checkout -B main origin/main` s'il existe déjà) ;
-   - écrit `/root/barathon/.env` (mode 600, `ADMIN_PASSWORD` seulement) en
-     l'envoyant par stdin SSH ;
+   - rejoint le réseau Tailscale (nœud éphémère `tag:ci`) et envoie le SHA et les
+     secrets à `deploy@100.102.104.76`. La clé `DEPLOY_SSH_KEY` ne permet qu'une
+     commande, `deploy-project barathon` (`edge/deploy-project` dans vps-infra), qui fait
+     la suite sur le serveur ;
+   - met à jour le clone `/root/barathon` (dépôt public, HTTPS) sur ce SHA, après avoir
+     vérifié qu'il est sur `main` ;
+   - écrit `/root/barathon/.env` (mode 600, `ADMIN_PASSWORD` seulement), reçu par stdin ;
    - crée `/root/barathon-data` (uid 1000, mode 700) puis
      `docker compose up -d --build` et `docker image prune -f` ;
    - si les secrets R2 sont là, écrit `/root/.barathon-backup.env` et installe
@@ -25,7 +27,8 @@ Chaque push sur `main` lance `.github/workflows/deploy.yml` :
 
 Le conteneur `barathon-web` (image construite par `deploy/Dockerfile`) écoute
 sur le port 3000 sans le publier. Il rejoint le réseau Docker externe
-`ravetycoon_default`, où le Caddy partagé le trouve par son nom. Les autres
+`edge`, où le Caddy public (stack edge de vps-infra) le trouve par son nom. La
+route est dans `deploy/site.caddy`. Les autres
 variables (`ORIGIN`, `DATA_DIR=/data`, `ADDRESS_HEADER`, `XFF_DEPTH`, `TZ`…)
 sont dans `docker-compose.yml`.
 
@@ -36,8 +39,9 @@ Pour redéployer sans nouveau commit : onglet Actions, « Deploy to Hetzner »,
 
 | Secret | Rôle |
 |---|---|
-| `DEPLOY_SSH_KEY` | clé privée SSH dédiée (`~/.ssh/deploy_barathon`, commentaire `github-actions-barathon`) ; sa clé publique doit être dans `/root/.ssh/authorized_keys` sur le serveur |
-| `DEPLOY_KNOWN_HOSTS` | sortie de `ssh-keyscan -t ed25519,rsa,ecdsa 77.42.23.215` |
+| `DEPLOY_SSH_KEY` | clé SSH de CI, à commande imposée (`deploy-project barathon`) ; sa clé publique est dans `/home/deploy/.ssh/authorized_keys` sur le serveur |
+| `DEPLOY_KNOWN_HOSTS` | clé d'hôte du serveur à son adresse Tailscale, `100.102.104.76` |
+| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | client OAuth Tailscale `tag:ci`, pour que le runner rejoigne le réseau |
 | `ADMIN_PASSWORD` | mot de passe de `/admin` (ni antislash ni retour à la ligne) |
 | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | accès au bucket Cloudflare R2 `hetzner-backups` (les mêmes que credit-ado) |
 | `SLACK_WEBHOOK_URL` | alerte Slack si une sauvegarde échoue (facultatif) |
